@@ -11,7 +11,7 @@ from PySide6.QtWidgets import QButtonGroup, QHBoxLayout, QLabel, QPushButton, QV
 
 from interface.camera_view import CameraStatus, CameraView
 from access_logger import AccessLogger
-from recognition_worker import RecognitionWorker
+from autonomous import Terminal
 from configuracoes import carregar_configuracoes
 from controle_acesso import ControleAcesso
 from perfil_store import PerfilStore
@@ -76,6 +76,10 @@ class PaginaCamera(QWidget):
         controles.addStretch()
         self.botao_entrada.setChecked(True)
         feedback.addLayout(controles)
+        for index in range(controles.count()):
+            button = controles.itemAt(index).widget()
+            if button is not None:
+                button.hide()
         self.status_acesso = CameraStatus()
         self.instrucao = QLabel('Escolha Entrada ou Saída e olhe para a câmera')
         self.instrucao.setObjectName('rodape')
@@ -120,28 +124,13 @@ class PaginaCamera(QWidget):
         if self.worker is not None and self.worker.is_alive():
             self.status_acesso.setText('Câmera em uso; aguarde encerrar antes de reiniciar.')
             return
-        self.carregar_configuracoes()
-        self.carregar_perfis()
-        self._reiniciar_confirmacao()
-        self.generation, self.observacoes_vistas = None, 0
-        self.variacao_atual, self.variacao_base = None, 0
-        self.antispoof_atual = None
-        self.encontro = None
-        self.acesso_registrado, self.ausente_desde = None, None
-        self.feedback_ate, self.fps, self.tempo_frame = 0.0, 0.0, time.monotonic()
-        self.camera_label.setText('Iniciando câmera...')
-        self.status_acesso.setText('Preparando reconhecimento...')
-        if not len(self.perfis):
-            hint = 'Nenhuma pessoa cadastrada · Abra Admin → Cadastrar pessoa'
-        elif not self.config['pessoas_autorizadas']:
-            hint = 'Nenhuma pessoa autorizada · Abra Admin → Pessoas cadastradas → Autorizar'
-        else:
-            hint = 'Escolha Entrada ou Saída · ' + ('Relé habilitado' if self.config['rele_ativo'] else 'Sem relé')
-        self.instrucao_padrao = hint
-        self.instrucao.setText(hint)
-        self.worker = RecognitionWorker(self.config, self.perfis, self.nomes)
+        self.tempo_frame = time.monotonic()
+        self.camera_label.setText('Inicializando')
+        self.status_acesso.setText('Aguardando usuário')
+        self.instrucao.setText('Deixe a área da câmera livre durante a inicialização')
+        self.worker = Terminal()
         self.worker.start()
-        self.timer.start(max(15, round(1000 / self.config['fps_camera'])))
+        self.timer.start(50)
 
     def parar_camera(self):
         self.timer.stop()
@@ -274,7 +263,8 @@ class PaginaCamera(QWidget):
         self._reiniciar_confirmacao()
 
     def _abrir_porta(self, nome, movimento):
-        self.resultado_porta.emit(self.controle_acesso.abrir(), nome, movimento)
+        # O caminho legado V2 nunca deve acionar a saída física.
+        self.resultado_porta.emit(False, nome, movimento)
 
     def _mostrar_resultado_porta(self, sucesso, nome, movimento=None):
         movimento = movimento or self.movimento
@@ -296,6 +286,20 @@ class PaginaCamera(QWidget):
         if self.worker is None:
             return
         result, agora = self.worker.take(), time.monotonic()
+        if isinstance(self.worker, Terminal):
+            if result is None and agora - self.tempo_frame < 1:
+                return
+            if not result or result['error'] or agora - result['captured'] > 1:
+                self.camera_label.setText('Sistema indisponível')
+                self.status_acesso.setText('Acesso bloqueado')
+                self.instrucao.setText((result or {}).get('error') or 'Sem imagem recente')
+                return
+            self.tempo_frame = agora
+            self._mostrar_frame(result['frame'])
+            name = result['name']
+            self.status_acesso.setText(result['label'] + (' · ' + name if name and name != 'Desconhecido' else ''))
+            self.instrucao.setText(result['info'])
+            return
         if result is None:
             if agora - self.tempo_frame > 1:
                 self._reiniciar_confirmacao()

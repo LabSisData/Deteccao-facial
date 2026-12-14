@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sys
+import re
 
 import cv2
 
@@ -8,6 +9,9 @@ import cv2
 def abrir_camera(dispositivo, largura: int, altura: int, fps: int):
     """Abre a câmera com baixa latência e fallback entre backends."""
     fonte = int(dispositivo) if str(dispositivo).isdigit() else dispositivo
+    match = re.fullmatch(r'/dev/video([0-9]+)', str(dispositivo))
+    if match and sys.platform.startswith("linux"):
+        fonte = int(match[1])  # V4L2 do OpenCV espera índice numérico.
     backends = [cv2.CAP_V4L2, cv2.CAP_ANY] if sys.platform.startswith("linux") else [cv2.CAP_ANY]
 
     for backend in backends:

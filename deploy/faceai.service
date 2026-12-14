@@ -1,0 +1,23 @@
+[Unit]
+Description=FaceAI V3 - controle local de acesso
+After=local-fs.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+WorkingDirectory=%h/faceai
+Environment=FACEAI_DATA=%h/.local/share/faceai
+Environment=OPENBLAS_NUM_THREADS=1
+Environment=OMP_NUM_THREADS=2
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=%h/faceai/.venv/bin/python -u %h/faceai/smartlock.py run
+Restart=always
+RestartSec=5
+TimeoutStopSec=6
+UMask=0077
+NoNewPrivileges=true
+RestrictAddressFamilies=AF_UNIX
+LimitCORE=0
+
+[Install]
+WantedBy=default.target

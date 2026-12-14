@@ -18,7 +18,7 @@ class PaginaLogs(QWidget):
         title = QLabel('Histórico de acessos')
         title.setStyleSheet('font-size: 26px; font-weight: 700;')
         layout.addWidget(title)
-        info = QLabel('Entradas e saídas registradas no reconhecimento. O sentido é escolhido na tela da câmera.')
+        info = QLabel('Eventos de entrada, administração e GPIO. Um pulso não comprova a abertura da porta.')
         info.setWordWrap(True)
         layout.addWidget(info)
         filters = QHBoxLayout()
@@ -27,7 +27,7 @@ class PaginaLogs(QWidget):
         for text, value in [('Todos os sentidos', ''), ('Entrada', 'ENTRADA'), ('Saída', 'SAIDA')]:
             self.movimento.addItem(text, value)
         self.decisao = QComboBox()
-        for text, value in [('Todos os resultados', ''), ('Liberado', 'LIBERADO'), ('Bloqueado', 'BLOQUEADO'), ('Erro', 'ERRO')]:
+        for text, value in [('Todos os resultados', ''), ('Liberado', 'LIBERADO'), ('Bloqueado', 'BLOQUEADO'), ('Erro', 'ERRO'), ('Autorizado', 'GRANT'), ('Negado', 'DENY'), ('Relé', 'GPIO'), ('Admin', 'ADMIN'), ('Fraude', 'FRAUD'), ('Sem autorização', 'REVOKED'), ('Desconhecido', 'UNKNOWN')]:
             self.decisao.addItem(text, value)
         for widget in (self.pessoa, self.movimento, self.decisao):
             filters.addWidget(widget)

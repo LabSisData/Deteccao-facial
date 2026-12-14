@@ -1,4 +1,6 @@
 {
+    "simulacao": true,
+    "gpio_nome": "PD15",
     "perfil_hardware": "orange_pi",
     "camera": "/dev/video0",
     "largura_camera": 640,

@@ -97,6 +97,8 @@ class PaginaPessoas(QWidget):
             return
         try:
             if self.store.excluir(nome):
+                from access_logger import AccessLogger
+                AccessLogger().registrar(nome, "ADMIN", "Perfil excluído")
                 definir_autorizacao(nome, False)
                 self.carregar_pessoas()
                 QMessageBox.information(self, "Pessoa excluída", "Perfil removido com sucesso.")

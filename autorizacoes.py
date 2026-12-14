@@ -14,3 +14,5 @@ def definir_autorizacao(nome, autorizado):
     config['pessoas_autorizadas'] = sorted(nomes)
     if not salvar_configuracoes(config):
         raise OSError('Não foi possível salvar a autorização. Confira as permissões de config.json.')
+    from access_logger import AccessLogger
+    AccessLogger().registrar(nome, 'ADMIN', 'Autorização concedida' if autorizado else 'Autorização revogada')

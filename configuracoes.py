@@ -9,6 +9,8 @@ from app_paths import CONFIG_FILE
 
 
 CONFIG_PADRAO = {
+    "simulacao": True,
+    "gpio_nome": "PD15",
     "perfil_hardware": "auto", "camera": "/dev/video0",
     "largura_camera": 640, "altura_camera": 480, "fps_camera": 20,
     "largura_deteccao": 320, "intervalo_reconhecimento": 0.35,
@@ -46,8 +48,12 @@ def _validar(config: dict) -> dict:
     for chave in list(resultado):
         if chave.startswith("vivacidade_"):
             resultado.pop(chave)
-    if not isinstance(resultado.get("rele_ativo"), bool):
-        raise ValueError("rele_ativo deve ser true ou false")
+    for key in ("simulacao", "rele_ativo", "gpio_ativo_alto"):
+        if type(resultado[key]) is not bool:
+            raise ValueError(f"{key} deve ser true ou false")
+    if not isinstance(resultado["pessoas_autorizadas"], list) or not all(
+            isinstance(nome, str) for nome in resultado["pessoas_autorizadas"]):
+        raise ValueError("Lista de autorizações inválida")
     resultado["gpio_chip"] = str(resultado.get("gpio_chip", "/dev/gpiochip0")).strip() or "/dev/gpiochip0"
     resultado["gpio_linha_rele"] = int(resultado.get("gpio_linha_rele", -1))
     resultado["gpio_ativo_alto"] = bool(resultado.get("gpio_ativo_alto", False))

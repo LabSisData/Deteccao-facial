@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import threading
-import time
 
 
 class ControleAcesso:
@@ -57,13 +56,13 @@ class ControleAcesso:
     def _conectar_sem_lock(self) -> bool:
         if self.gpio is not None:
             return True
-        if self.gpio_linha < 0:
-            self.ultimo_erro = "Linha GPIO do relé não configurada."
+        if self.gpio_linha < 0 or not 0.1 <= self.tempo_acionamento <= 2:
+            self.ultimo_erro = "Linha ou duração inválida."
             return False
         try:
             from periphery import GPIO
 
-            self.gpio = GPIO(self.gpio_chip, self.gpio_linha, "out")
+            self.gpio = GPIO(self.gpio_chip, self.gpio_linha, "low" if self.ativo_alto else "high")
             self.gpio.write(self._nivel_inativo())
             self.ultimo_erro = ""
             return True
@@ -72,15 +71,26 @@ class ControleAcesso:
             self._desconectar_sem_lock()
             return False
 
-    def abrir(self) -> bool:
+    def abrir(self, cancelar=None, validar=lambda: True) -> bool:
         """Aciona o relé e confirma localmente que o pulso GPIO foi concluído."""
-        with self._lock:
+        if not self._lock.acquire(blocking=False):
+            return False
+        try:
+            if not validar():
+                return False
             if not self._conectar_sem_lock():
                 return False
             try:
-                self.gpio.write(self._nivel_ativo())
-                time.sleep(self.tempo_acionamento)
-                self.gpio.write(self._nivel_inativo())
+                if (cancelar is not None and cancelar.is_set()) or not validar():
+                    return False
+                try:
+                    self.gpio.write(self._nivel_ativo())
+                    interrompido = (cancelar or threading.Event()).wait(self.tempo_acionamento)
+                finally:
+                    self.gpio.write(self._nivel_inativo())
+                if interrompido:
+                    self.ultimo_erro = "Pulso interrompido"
+                    return False
                 self.ultimo_erro = ""
                 return True
             except (OSError, RuntimeError) as erro:
@@ -92,6 +102,9 @@ class ControleAcesso:
                     pass
                 self._desconectar_sem_lock()
                 return False
+
+        finally:
+            self._lock.release()
 
     def desconectar(self) -> None:
         with self._lock:
