@@ -17,7 +17,7 @@ from interface.admin_dialog import AdminDialog
 class JanelaPrincipal(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("FaceAI V2.4 — Controle de acesso")
+        self.setWindowTitle("FaceAI V3.0 — Controle de acesso")
         self.auth = AdminAuth()
         self.admin_autenticado = False
         self.ultima_atividade_admin = 0.0
@@ -45,7 +45,7 @@ class JanelaPrincipal(QMainWindow):
         topo = QHBoxLayout(cabecalho)
         topo.setContentsMargins(18, 8, 18, 8)
         marca = QLabel("FaceAI"); marca.setObjectName("marca")
-        versao = QLabel("V2.4  /  ACESSO FACIAL"); versao.setObjectName("subtitulo")
+        versao = QLabel("V3.0  /  ACESSO FACIAL"); versao.setObjectName("subtitulo")
         topo.addWidget(marca); topo.addWidget(versao); topo.addStretch()
         self.botao_voltar = QPushButton("← Câmera / Bloquear")
         self.botao_voltar.clicked.connect(self.abrir_camera)
@@ -118,6 +118,7 @@ class JanelaPrincipal(QMainWindow):
                 ("Pessoas cadastradas", self.abrir_pessoas),
                 ("Logs de entrada e saída", self.abrir_logs),
                 ("Configurações e autorizações", self.abrir_configuracoes),
+                ("Diagnóstico local", self.diagnostico),
                 ("Alterar senha", self.alterar_senha),
                 ("Reiniciar câmera e bloquear", self.reiniciar_camera),
             ):
@@ -127,6 +128,25 @@ class JanelaPrincipal(QMainWindow):
             layout.addStretch()
             return pagina
         self._pagina_administrativa("pagina_admin", criar)
+
+    def diagnostico(self):
+        if not self._exigir_admin():
+            return
+        from PySide6.QtWidgets import QMessageBox
+        from autonomous import settings, controller
+        from pathlib import Path
+        from face_engine import FaceEngine
+        from anti_spoof import AntiSpoofEngine
+        try:
+            c = settings()
+            FaceEngine(c['confianca_deteccao'])
+            AntiSpoofEngine(c['limiar_antispoof'])
+            controller(c)  # valida o mapa sem abrir a linha
+            cameras = ', '.join(str(p) for p in Path('/dev').glob('video*'))
+            mode = 'Simulação' if c['simulacao'] else ('Físico' if c['rele_ativo'] else 'Desativado')
+            QMessageBox.information(self, 'Diagnóstico', f'Modelos carregados · {mode}\nCâmeras: {cameras or "nenhuma"}')
+        except Exception as exc:
+            QMessageBox.warning(self, 'Sistema indisponível', str(exc))
 
     def abrir_logs(self):
         if not self._exigir_admin() or not self.pagina_camera.parar_camera():

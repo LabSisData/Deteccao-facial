@@ -168,7 +168,10 @@ class PaginaCadastro(QWidget):
         self.parar_camera()
         try:
             perfil = FaceEngine.criar_perfil(self.embeddings)
+            definir_autorizacao(self.nome_atual, False)
             self.store.salvar_perfil(self.nome_atual, perfil)
+            from access_logger import AccessLogger
+            AccessLogger().registrar(self.nome_atual, "ADMIN", "Cadastro atualizado")
             definir_autorizacao(self.nome_atual, self.autorizar.isChecked())
             self.camera_label.setText(f"✓\n\n{self.nome_atual.title()}\ncadastrado com sucesso!")
             self.status.setText("Cadastro concluído · " + ("Acesso autorizado" if self.autorizar.isChecked() else "Acesso bloqueado"))

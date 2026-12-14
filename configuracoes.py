@@ -9,6 +9,8 @@ from app_paths import CONFIG_FILE
 
 
 CONFIG_PADRAO = {
+    "simulacao": True,
+    "gpio_nome": "PD15",
     "perfil_hardware": "auto", "camera": "/dev/video0",
     "largura_camera": 640, "altura_camera": 480, "fps_camera": 20,
     "largura_deteccao": 320, "intervalo_reconhecimento": 0.35,

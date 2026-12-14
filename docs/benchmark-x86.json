@@ -1,0 +1,28 @@
+{
+  "arch": "x86_64",
+  "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "opencv": "4.14.0",
+  "threads": 2,
+  "samples": 30,
+  "cpu_percent": 187.0,
+  "peak_kib": 182836,
+  "thermal_zone0_mC": null,
+  "columns": [
+    "YuNet",
+    "SFace",
+    "MiniFASNet x2",
+    "total"
+  ],
+  "p50_ms": [
+    2.05,
+    13.07,
+    2.98,
+    18.19
+  ],
+  "p95_ms": [
+    2.36,
+    14.52,
+    3.25,
+    19.7
+  ]
+}

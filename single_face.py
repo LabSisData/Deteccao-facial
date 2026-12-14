@@ -72,6 +72,9 @@ class SingleFaceProcessor:
     def process(self, frame, now):
         self.frames += 1
         faces = self.engine.detectar(frame, largura_maxima=self.config['largura_deteccao'])
+        self.face_count = len(faces)
+        if self.config.get("strict_single") and self.face_count != 1:
+            faces = []
         face = self.target.select(faces, now)
         changed = self.generation != self.target.generation
         self.generation = self.target.generation

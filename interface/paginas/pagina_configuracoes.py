@@ -26,7 +26,7 @@ class PaginaConfiguracoes(QWidget):
         self.altura = QSpinBox(); self.altura.setRange(240, 1080)
         self.fps = QSpinBox(); self.fps.setRange(5, 60)
         self.deteccao = QSpinBox(); self.deteccao.setRange(160, 1280)
-        self.intervalo_rec = QDoubleSpinBox(); self.intervalo_rec.setRange(0, 2); self.intervalo_rec.setSingleStep(0.05)
+        self.intervalo_rec = QDoubleSpinBox(); self.intervalo_rec.setRange(.15, 2); self.intervalo_rec.setSingleStep(0.05)
         form.addRow("Largura da detecção:", self.deteccao)
         form.addRow("Intervalo do reconhecimento (s):", self.intervalo_rec)
         form.addRow("Perfil:", self.perfil)
@@ -38,8 +38,8 @@ class PaginaConfiguracoes(QWidget):
 
         grupo_rec = QGroupBox("Reconhecimento e acesso")
         rec = QFormLayout(grupo_rec)
-        self.limiar = QDoubleSpinBox(); self.limiar.setRange(0, 1); self.limiar.setSingleStep(0.01)
-        self.confianca = QDoubleSpinBox(); self.confianca.setRange(0.1, 1); self.confianca.setSingleStep(0.05)
+        self.limiar = QDoubleSpinBox(); self.limiar.setRange(.46, 1); self.limiar.setSingleStep(0.01)
+        self.confianca = QDoubleSpinBox(); self.confianca.setRange(.8, 1); self.confianca.setSingleStep(0.05)
         self.frames = QSpinBox(); self.frames.setRange(5, 30)
         self.antispoof = QDoubleSpinBox(); self.antispoof.setRange(.8, .99); self.antispoof.setSingleStep(.01)
         self.antispoof.setToolTip("Valor maior exige maior aprovação dos dois modelos. Padrão: 0,80.")
@@ -49,7 +49,7 @@ class PaginaConfiguracoes(QWidget):
         self.gpio_chip = QLineEdit()
         self.gpio_linha = QSpinBox(); self.gpio_linha.setRange(-1, 1024)
         self.gpio_ativo_alto = QCheckBox("Relé ativo em nível alto")
-        self.tempo_rele = QDoubleSpinBox(); self.tempo_rele.setRange(0.1, 10.0); self.tempo_rele.setSingleStep(0.1)
+        self.tempo_rele = QDoubleSpinBox(); self.tempo_rele.setRange(0.1, 2.0); self.tempo_rele.setSingleStep(0.1)
         self.autorizados = QLineEdit()
         self.autorizados.setPlaceholderText("pessoa exemplo, visitante autorizado")
         self.mostrar_fps = QCheckBox("Mostrar FPS")
@@ -61,6 +61,8 @@ class PaginaConfiguracoes(QWidget):
         regra.setWordWrap(True)
         rec.addRow(regra)
         rec.addRow("Intervalo entre aberturas:", self.cooldown)
+        self.simular = QCheckBox("Simulação · nunca usar GPIO")
+        rec.addRow("", self.simular)
         rec.addRow("Saída física:", self.rele_ativo)
         rec.addRow("GPIO chip:", self.gpio_chip)
         rec.addRow("Linha GPIO do relé:", self.gpio_linha)
@@ -104,6 +106,7 @@ class PaginaConfiguracoes(QWidget):
         self.antispoof.setValue(c["limiar_antispoof"])
         self.confianca.setValue(c["confianca_deteccao"]); self.frames.setValue(c["frames_confirmacao"])
         self.cooldown.setValue(c["cooldown_acesso"])
+        self.simular.setChecked(c["simulacao"])
         self.rele_ativo.setChecked(c["rele_ativo"])
         self.atualizar_controles_rele(c["rele_ativo"])
         self.gpio_chip.setText(c["gpio_chip"]); self.gpio_linha.setValue(c["gpio_linha_rele"])
@@ -123,13 +126,19 @@ class PaginaConfiguracoes(QWidget):
             "fps_camera": self.fps.value(), "limiar_reconhecimento": self.limiar.value(),
             "confianca_deteccao": self.confianca.value(), "frames_confirmacao": self.frames.value(),
             "cooldown_acesso": self.cooldown.value(), "gpio_chip": self.gpio_chip.text().strip(),
+            "simulacao": self.simular.isChecked(),
             "rele_ativo": self.rele_ativo.isChecked(),
             "gpio_linha_rele": self.gpio_linha.value(), "gpio_ativo_alto": self.gpio_ativo_alto.isChecked(),
             "tempo_acionamento_rele": self.tempo_rele.value(),
             "pessoas_autorizadas": [n.strip() for n in self.autorizados.text().split(",") if n.strip()],
             "mostrar_fps": self.mostrar_fps.isChecked(),
         })
+        if (self.frames.value()-1)*self.intervalo_rec.value() >= 5:
+            QMessageBox.warning(self, "Janela inválida", "As confirmações devem caber em 5 s.")
+            return
         if salvar_configuracoes(config):
+            from access_logger import AccessLogger
+            AccessLogger().registrar("Admin", "CONFIG", "Configuração salva")
             QMessageBox.information(self, "Configurações", "Configurações salvas com sucesso.")
         else:
             QMessageBox.critical(self, "Erro", "Não foi possível salvar as configurações.")

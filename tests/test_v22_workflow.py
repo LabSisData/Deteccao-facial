@@ -111,7 +111,8 @@ def test_registration_to_entry_exit_and_admin_logs_with_dropped_frames(app, monk
     assert [r['movimento'] for r in rows] == ['SAIDA', 'ENTRADA']
     assert all(datetime.fromisoformat(r['data_hora']).tzinfo is not None for r in rows)
     logs = PaginaLogs(lambda: True)
-    assert logs.tabela.rowCount() == 2
+    assert len(page.logger.listar(decisao='ADMIN')) == 3
+    assert logs.tabela.rowCount() == 5  # dois acessos e três alterações administrativas
     logs.movimento.setCurrentIndex(2)
     assert logs.tabela.rowCount() == 1
     assert logs.tabela.item(0,2).text() == 'Saída'
