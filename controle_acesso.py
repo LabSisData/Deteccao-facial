@@ -73,15 +73,21 @@ class ControleAcesso:
 
     def abrir(self, cancelar=None, validar=lambda: True) -> bool:
         """Aciona o relé e confirma localmente que o pulso GPIO foi concluído."""
-        with self._lock:
+        if not self._lock.acquire(blocking=False):
+            return False
+        try:
             if not validar():
                 return False
             if not self._conectar_sem_lock():
                 return False
             try:
-                self.gpio.write(self._nivel_ativo())
-                interrompido = (cancelar or threading.Event()).wait(self.tempo_acionamento)
-                self.gpio.write(self._nivel_inativo())
+                if (cancelar is not None and cancelar.is_set()) or not validar():
+                    return False
+                try:
+                    self.gpio.write(self._nivel_ativo())
+                    interrompido = (cancelar or threading.Event()).wait(self.tempo_acionamento)
+                finally:
+                    self.gpio.write(self._nivel_inativo())
                 if interrompido:
                     self.ultimo_erro = "Pulso interrompido"
                     return False
@@ -96,6 +102,9 @@ class ControleAcesso:
                     pass
                 self._desconectar_sem_lock()
                 return False
+
+        finally:
+            self._lock.release()
 
     def desconectar(self) -> None:
         with self._lock:

@@ -51,7 +51,8 @@ class PaginaConfiguracoes(QWidget):
         self.gpio_ativo_alto = QCheckBox("Relé ativo em nível alto")
         self.tempo_rele = QDoubleSpinBox(); self.tempo_rele.setRange(0.1, 2.0); self.tempo_rele.setSingleStep(0.1)
         self.autorizados = QLineEdit()
-        self.autorizados.setPlaceholderText("pessoa exemplo, visitante autorizado")
+        self.autorizados.setReadOnly(True)
+        self.autorizados.setToolTip("Altere permissões em Pessoas cadastradas")
         self.mostrar_fps = QCheckBox("Mostrar FPS")
         rec.addRow("Limiar anti-spoofing:", self.antispoof)
         rec.addRow("Limiar de identidade:", self.limiar)
@@ -130,7 +131,6 @@ class PaginaConfiguracoes(QWidget):
             "rele_ativo": self.rele_ativo.isChecked(),
             "gpio_linha_rele": self.gpio_linha.value(), "gpio_ativo_alto": self.gpio_ativo_alto.isChecked(),
             "tempo_acionamento_rele": self.tempo_rele.value(),
-            "pessoas_autorizadas": [n.strip() for n in self.autorizados.text().split(",") if n.strip()],
             "mostrar_fps": self.mostrar_fps.isChecked(),
         })
         if (self.frames.value()-1)*self.intervalo_rec.value() >= 5:

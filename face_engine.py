@@ -1,9 +1,20 @@
 from __future__ import annotations
 
+import hashlib
+
 import cv2
 import numpy as np
 
 from app_paths import SFACE_MODEL, YUNET_MODEL
+
+
+def verify_model(path, expected):
+    digest = hashlib.sha256()
+    with path.open('rb') as source:
+        for chunk in iter(lambda: source.read(1024 * 1024), b''):
+            digest.update(chunk)
+    if digest.hexdigest() != expected:
+        raise RuntimeError(f'Modelo corrompido ou versão não validada: {path.name}')
 
 
 class FaceEngine:
@@ -12,6 +23,8 @@ class FaceEngine:
     def __init__(self, confianca: float = 0.8):
         if not YUNET_MODEL.exists() or not SFACE_MODEL.exists():
             raise FileNotFoundError("Modelos YuNet/SFace não encontrados na pasta modelos.")
+        verify_model(YUNET_MODEL, "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4")
+        verify_model(SFACE_MODEL, "0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79")
         self.detector = cv2.FaceDetectorYN.create(
             str(YUNET_MODEL), "", (640, 480), float(confianca), 0.3, 5000
         )
@@ -41,7 +54,7 @@ class FaceEngine:
         alinhado = self.reconhecedor.alignCrop(frame, rosto)
         vetor = self.reconhecedor.feature(alinhado).flatten().astype(np.float32)
         norma = float(np.linalg.norm(vetor))
-        if norma == 0:
+        if not np.isfinite(norma) or norma == 0:
             raise ValueError("Não foi possível extrair características do rosto.")
         return vetor / norma
 
@@ -49,9 +62,16 @@ class FaceEngine:
     def criar_perfil(embeddings: list[np.ndarray]) -> np.ndarray:
         if not embeddings:
             raise ValueError("Nenhum rosto válido foi capturado.")
-        perfil = np.mean(np.asarray(embeddings, dtype=np.float32), axis=0)
+        samples = np.asarray(embeddings, dtype=np.float32)
+        norms = np.linalg.norm(samples, axis=1, keepdims=True)
+        if not np.isfinite(norms).all() or np.any(norms == 0):
+            raise ValueError("Amostra inválida. Repita o cadastro.")
+        samples = samples / norms
+        if np.any(samples @ samples[0] < .46):
+            raise ValueError("Identidade inconsistente. Repita o cadastro com uma pessoa.")
+        perfil = np.mean(samples, axis=0)
         norma = float(np.linalg.norm(perfil))
-        if norma == 0:
+        if not np.isfinite(norma) or norma == 0:
             raise ValueError("Não foi possível gerar o perfil facial.")
         return (perfil / norma).astype(np.float32)
 
@@ -67,6 +87,8 @@ class FaceEngine:
 
         # Perfis e embedding normalizados: produto escalar = similaridade cosseno.
         scores = np.asarray(perfis, dtype=np.float32) @ np.asarray(embedding, dtype=np.float32)
+        if not np.isfinite(scores).all() or np.count_nonzero(scores >= limiar) > 1:
+            return "Desconhecido", 0.0
         indice = int(np.argmax(scores))
         score = float(scores[indice])
         return (str(nomes[indice]), score) if score >= limiar else ("Desconhecido", score)

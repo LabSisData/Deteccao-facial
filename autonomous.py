@@ -50,12 +50,6 @@ def settings():
     if not isinstance(raw, dict):
         raise ValueError('Configuração inválida')
     c = _validar(raw)
-    for field in ('gpio_ativo_alto', 'rele_ativo', 'simulacao'):
-        if type(c[field]) is not bool or type(raw.get(field, c[field])) is not bool:
-            raise ValueError(field)
-    if not isinstance(raw.get('pessoas_autorizadas', []), list) or not all(
-            isinstance(item, str) for item in raw.get('pessoas_autorizadas', [])):
-        raise ValueError('Lista de autorizações inválida')
     if not re.fullmatch(r'(/dev/video)?[0-9]+', str(c['camera'])):
         raise ValueError('Selecione uma câmera local')
     if not re.fullmatch(r'/dev/gpiochip[0-9]+', c['gpio_chip']):

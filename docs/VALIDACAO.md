@@ -16,7 +16,7 @@ O CSV registra resultado por motivo no encontro, incluindo GRANT (decisão facia
 
 ## Evidência de execução
 
-Em Linux x86-64 e Python 3.12, 105 testes passaram com Qt offscreen. Houve aviso de depreciação de plugin pytest. A regressão do histórico inclui agora dois eventos de acesso e três alterações administrativas. Verificação estática de systemd-analyze --user verify com HOME temporário e interpretador substituto, sem boot real. Serviço executado em primeiro plano sem câmera registrou falhas e tentou novamente. GUI iniciada offscreen sem câmera. Não foi testada a instalação limpa em ARM.
+Em Linux x86-64 e Python 3.12, 111 testes passaram com Qt offscreen. Houve aviso de depreciação de plugin pytest. A regressão do histórico inclui agora dois eventos de acesso e três alterações administrativas. Verificação estática de systemd-analyze --user verify com HOME temporário e interpretador substituto, sem boot real. Serviço executado em primeiro plano sem câmera registrou falhas e tentou novamente. GUI iniciada offscreen sem câmera. Não foi testada a instalação limpa em ARM.
 
 | Cenário | Evidência e limite |
 |---|---|
@@ -36,3 +36,9 @@ Em Linux x86-64 e Python 3.12, 105 testes passaram com Qt offscreen. Houve aviso
 Na placa, execute models e camera, registre FPS, temperatura, CPU, RSS e threads com carga real. Meça com vídeo de referência e instrumento no GPIO desde a apresentação até a borda do sinal. Compare p50 e p95 com o evento TEMPO, que cobre apenas primeira confirmação até decisão. Faça ensaio prolongado de pelo menos 24 h, ciclos de energia, câmera desconectada/reconectada, rede desligada, travamento, perda de logs e atuação sem carga antes de conectar o fecho. Compare uma e duas threads, resoluções e qualquer backend acelerado mantendo o mesmo conjunto de validação. Não há aceleração ARM validada.
 
 Use participantes consentidos, sessões de cadastro e teste separadas, impostores, diferentes distâncias, contraluz e baixa luz. Repita com papel, monitores e vídeo em diferentes brilhos. Calcule falsas aceitações, falsas rejeições, APCER e BPCER com contagens por cenário. Ajuste em conjunto de desenvolvimento e valide em outro conjunto. Interrompa a implantação diante de aceitação de ataque ou comportamento elétrico inseguro. Para uso real, exija segundo fator independente como cartão criptográfico com desafio e resposta enquanto a resistência do RGB não estiver demonstrada. Esse segundo fator ainda não está implementado.
+
+## Revisão de integração
+
+Todos os quatro ONNX são conferidos por SHA-256 contra referências incluídas no projeto. Isso detecta alterações dos pesos enquanto o código e o manifesto forem confiáveis. Ao atualizar modelos, revise a origem, as referências e a calibração em conjunto.
+
+O motor bloqueia a identificação quando mais de um perfil atinge o limiar. O cadastro compara cada amostra normalizada com a primeira e rejeita similaridade inferior a 0,46. Essa regra conservadora pode aumentar recusas e ainda exige avaliação com a população real. A lista de autorizados em Configurações é somente leitura para evitar que uma edição antiga restaure permissões revogadas. Altere autorizações em Pessoas cadastradas. O controlador rejeita pulsos concorrentes e tenta restaurar a saída inativa mesmo em interrupção de Python. Isso não cobre desligamento abrupto nem falhas elétricas.

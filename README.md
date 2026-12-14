@@ -13,7 +13,7 @@ Use Linux ARM64 com systemd, Python 3.10 ou mais recente, conta dedicada sem pri
 ```sh
 sudo apt update
 sudo apt install git python3-venv python3-pip gpiod libgl1 libegl1 libxkbcommon-x11-0 libxcb-cursor0
-git clone --branch feature/smartlock-v3 --single-branch https://github.com/LabSisData/Deteccao-facial.git "$HOME/faceai"
+git clone --branch main --single-branch https://github.com/LabSisData/Deteccao-facial.git "$HOME/faceai"
 cd "$HOME/faceai"
 ./deploy/board.sh
 ./install.sh --gui

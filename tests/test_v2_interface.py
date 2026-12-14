@@ -120,3 +120,15 @@ def test_video_preserves_aspect_ratio_after_resize(app):
     assert pixels.pixelColor(200, 80).name() == '#050a10'
     assert pixels.pixelColor(200, 160).name() == '#dd1122'
     view.close()
+
+
+def test_settings_do_not_restore_revoked_user(app, monkeypatch):
+    from interface.paginas import pagina_configuracoes as ui
+    from autorizacoes import definir_autorizacao
+    monkeypatch.setattr(ui.QMessageBox, "information", lambda *args: None)
+    definir_autorizacao("ana", True)
+    page = ui.PaginaConfiguracoes(lambda: True)
+    definir_autorizacao("ana", False)
+    page.salvar()
+    assert "ana" not in configuracoes.carregar_configuracoes()["pessoas_autorizadas"]
+    page.close()

@@ -213,3 +213,26 @@ def test_frozen_camera(monkeypatch,tmp_path):
     with pytest.raises(OSError,match='congelada'):
         t.monitor(SimpleNamespace(read=lambda:(True,frame(1))),processor(Models()),1,None,False,None,None)
     assert not t.audit.listar(decisao='GRANT')
+
+
+def test_cancelled_or_busy_never_drives_output():
+    history = []
+    relay = ControleAcesso(gpio_linha=111, ativo_alto=True, tempo_acionamento=.1)
+    relay.gpio = SimpleNamespace(write=history.append)
+    cancel = threading.Event()
+    cancel.set()
+    assert not relay.abrir(cancel)
+    with relay._lock:
+        assert not relay.abrir()
+    assert history == []
+
+
+def test_pulse_interruption_restores_idle():
+    history = []
+    relay = ControleAcesso(gpio_linha=111, ativo_alto=True, tempo_acionamento=.1)
+    relay.gpio = SimpleNamespace(write=history.append)
+    def interrupt(_):
+        raise KeyboardInterrupt
+    with pytest.raises(KeyboardInterrupt):
+        relay.abrir(SimpleNamespace(wait=interrupt, is_set=lambda: False))
+    assert history == [True, False]
